@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Constellation Browser — OG Edition</title>
+<style>
+body {
+  margin: 0;
+  background: radial-gradient(circle at top, #1b1f3b, #05060a 70%, #000);
+  color: white;
+  font-family: Arial, sans-serif;
+  overflow: hidden;
+}
+
+/* Logo */
+.logo {
+  position: absolute;
+  top: 10px;
+  left: 15px;
+  font-size: 26px;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+/* Sky */
+.sky {
+  width: 100%;
+  height: 100vh;
+  position: relative;
+}
+
+/* Constellation */
+.constellation {
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  border: 1px dashed rgba(255,255,255,0.2);
+}
+.constellation-label {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+}
+.constellation svg {
+  width: 100%;
+  height: 100%;
+}
+.star {
+  fill: #7fd0ff;
+  stroke: white;
+  stroke-width: 1;
+  cursor: pointer;
+}
+
+/* Preview */
+.preview {
+  position: fixed;
+  min-width: 200px;
+  max-width: 260px;
+  padding: 10px;
+  background: rgba(10,14,30,0.95);
+  border-radius: 10px;
+  border: 1px solid rgba(130,200,255,0.5);
+  box-shadow: 0 0 18px rgba(80,160,255,0.7);
+  pointer-events: none;
+  display: none;
+  z-index: 999;
+}
+.preview-title { font-size: 14px; font-weight: bold; }
+.preview-url { font-size: 11px; color: #9fd3ff; }
+.preview-desc { font-size: 11px; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div class="logo">Constellation</div>
+
+<div class="sky" id="sky"></div>
+
+<div class="preview" id="preview">
+  <div class="preview-title" id="pTitle"></div>
+  <div class="preview-url" id="pURL"></div>
+  <div class="preview-desc" id="pDesc"></div>
+</div>
+
+<script>
+/* OG 4 CONSTELLATIONS */
+const constellations = [
+  {
+    name: "Lyra · Anime",
+    top: "18%",
+    left: "18%",
+    stars: [
+      {x:40,y:60,title:"Crunchyroll",url:"https://www.crunchyroll.com",desc:"Anime streaming."},
+      {x:160,y:160,title:"MangaDex",url:"https://mangadex.org",desc:"Manga reader."},
+      {x:200,y:80,title:"AniList",url:"https://anilist.co",desc:"Anime tracker."}
+    ],
+    lines:[[0,1],[1,2],[2,0]]
+  },
+  {
+    name: "Draco · Games",
+    top: "55%",
+    left: "25%",
+    stars: [
+      {x:130,y:60,title:"Roblox",url:"https://www.roblox.com",desc:"UGC games."},
+      {x:60,y:180,title:"Steam",url:"https://store.steampowered.com",desc:"PC games."},
+      {x:190,y:140,title:"Itch.io",url:"https://itch.io",desc:"Indie games."}
+    ],
+    lines:[[0,1],[1,2],[2,0]]
+  },
+  {
+    name: "Orion · Social",
+    top: "25%",
+    left: "60%",
+    stars: [
+      {x:80,y:80,title:"Discord",url:"https://discord.com",desc:"Chat & communities."},
+      {x:160,y:160,title:"Reddit",url:"https://reddit.com",desc:"Forums & topics."},
+      {x:200,y:100,title:"Twitter",url:"https://x.com",desc:"Posts & news."}
+    ],
+    lines:[[0,1],[1,2],[2,0]]
+  },
+  {
+    name: "Phoenix · Video",
+    top: "60%",
+    left: "70%",
+    stars: [
+      {x:100,y:70,title:"YouTube",url:"https://www.youtube.com",desc:"Videos & streams."},
+      {x:60,y:180,title:"Netflix",url:"https://www.netflix.com",desc:"Movies & shows."},
+      {x:190,y:130,title:"Twitch",url:"https://www.twitch.tv",desc:"Live streams."}
+    ],
+    lines:[[0,1],[1,2],[2,0]]
+  }
+];
+
+function renderSky() {
+  const sky = document.getElementById("sky");
+  sky.innerHTML = "";
+
+  constellations.forEach(c => {
+    let box = document.createElement("div");
+    box.className = "constellation";
+    box.style.top = c.top;
+    box.style.left = c.left;
+
+    let label = document.createElement("div");
+    label.className = "constellation-label";
+    label.textContent = c.name;
+    box.appendChild(label);
+
+    let svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+    svg.setAttribute("viewBox","0 0 240 240");
+
+    c.lines.forEach(([i1,i2])=>{
+      let s1 = c.stars[i1];
+      let s2 = c.stars[i2];
+      let line = document.createElementNS("http://www.w3.org/2000/svg","line");
+      line.setAttribute("x1",s1.x);
+      line.setAttribute("y1",s1.y);
+      line.setAttribute("x2",s2.x);
+      line.setAttribute("y2",s2.y);
+      line.setAttribute("stroke","white");
+      line.setAttribute("stroke-width","1.5");
+      svg.appendChild(line);
+    });
+
+    c.stars.forEach(s=>{
+      let star = document.createElementNS("http://www.w3.org/2000/svg","circle");
+      star.setAttribute("cx",s.x);
+      star.setAttribute("cy",s.y);
+      star.setAttribute("r",6);
+      star.setAttribute("class","star");
+
+      star.onmouseenter = e => showPreview(e, s);
+      star.onmouseleave = hidePreview;
+      star.onmousemove = movePreview;
+      star.onclick = ()=>window.open(s.url,"_blank");
+
+      svg.appendChild(star);
+    });
+
+    box.appendChild(svg);
+    sky.appendChild(box);
+  });
+}
+
+/* PREVIEW */
+function showPreview(e, data) {
+  let p = document.getElementById("preview");
+  document.getElementById("pTitle").textContent = data.title;
+  document.getElementById("pURL").textContent = data.url;
+  document.getElementById("pDesc").textContent = data.desc;
+  p.style.display = "block";
+  movePreview(e);
+}
+function hidePreview() {
+  document.getElementById("preview").style.display = "none";
+}
+function movePreview(e) {
+  let p = document.getElementById("preview");
+  p.style.left = (e.clientX + 16) + "px";
+  p.style.top = (e.clientY + 16) + "px";
+}
+
+renderSky();
+</script>
+
+</body>
+</html>
